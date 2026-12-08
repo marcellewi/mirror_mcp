@@ -38,19 +38,23 @@ def fixture():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--native-menu",action="store_true",help="Prueba visible con un clic humano en el menú de Chrome.")
+    parser.add_argument("--automated-native-menu",action="store_true", help="Activa el menú nativo en un display Linux aislado.")
     args = parser.parse_args()
+    native = args.native_menu or args.automated_native_menu
+    if args.automated_native_menu and os.environ.get("MIRROR_ISOLATED_DISPLAY") != "1":
+        parser.error("Usá checks/run_native_linux.sh en un runner dedicado.")
     with tempfile.TemporaryDirectory() as folder, fixture() as site, sync_playwright() as p:
         tmp = Path(folder)
         extension = EXT
-        if args.native_menu:
+        if native:
             extension = tmp / "test-extension"
             shutil.copytree(EXT,extension)
             rules = [{"source":"claude","origin":site,"prefix":"/chat/","pattern":"http://127.0.0.1/chat/*"}]
             (extension/"sites.js").write_text("const mirrorSites = "+json.dumps(rules)+";")
-        context = p.chromium.launch_persistent_context(str(tmp/"chrome"), headless=not args.native_menu,
+        context = p.chromium.launch_persistent_context(str(tmp/"chrome"), headless=not native,
                     chromium_sandbox=True, ignore_default_args=["--disable-extensions"],
                     executable_path=os.environ.get("MIRROR_TEST_CHROME", p.chromium.executable_path),
-                    args=[f"--disable-extensions-except={extension}", f"--load-extension={extension}", "--disable-background-networking"])
+                    args=[f"--disable-extensions-except={extension}", f"--load-extension={extension}", "--disable-background-networking", "--force-renderer-accessibility"])
         try:
             worker = context.service_workers[0] if context.service_workers else context.wait_for_event("serviceworker")
             origin = worker.url.removesuffix("menu.js")
@@ -59,9 +63,14 @@ def main():
             context.set_offline(True)
             transcript.locator("textarea").focus()
             transcript.keyboard.press("ControlOrMeta+a")
-            if args.native_menu:
-                print("Hacé clic derecho en el texto seleccionado y elegí Revisar selección en Mirror.", flush=True)
-                page = context.wait_for_event("page",timeout=120000)
+            if native:
+                transcript.bring_to_front()
+                with context.expect_page(timeout=120000) as opened:
+                    if args.automated_native_menu:
+                        subprocess.run(["/usr/bin/python3",str(ROOT/"checks/activate_native_menu.py")],check=True,timeout=25)
+                    else:
+                        print("Hacé clic derecho en el texto seleccionado y elegí Revisar selección en Mirror.",flush=True)
+                page = opened.value
                 page.wait_for_url(origin+"review.html*")
                 page.wait_for_function("document.getElementById('body')?.value.length > 0")
             else:

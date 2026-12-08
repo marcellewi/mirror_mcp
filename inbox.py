@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from formats import digest, require
+from formats import digest, issue_code, require
 from intake import apply_import, record
 from vault import private_dir
 
@@ -69,13 +69,13 @@ def read_one(vault, kind, directory, expected, filename, retry):
                 require(signature(os.fstat(stream.fileno())) == stamp, "Archivo en escritura.")
                 receipts[key] = {"signature": stamp, "ok": True}
                 return "imported"
-    except INPUT_ERRORS:
+    except INPUT_ERRORS as exc:
         # The failed transaction rolled back every event. Persist a bounded content-free status.
         with vault.transaction(write=True) as state:
             if state.get("inboxes", {}).get(kind) == expected:
                 if stamp:
                     state.setdefault("receipts", {})[key] = {"signature": stamp, "ok": False}
-                record(state, kind, "check_format_permission_or_incomplete_copy")
+                record(state, kind, issue_code(exc))
         return "rejected"
 
 

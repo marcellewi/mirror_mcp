@@ -1,4 +1,4 @@
-# Mirror 0.4 · asistente personal de reflexión
+# Mirror 0.5 · asistente personal de reflexión
 
 Mirror toma el contexto que elegís de ChatGPT y Claude, lo guarda cifrado en tu equipo y deja una reflexión disponible en una pantalla local. Podés comprobar cada hecho en su mensaje original, revisar la interpretación y elegir un próximo paso.
 
@@ -18,7 +18,8 @@ Mirror toma el contexto que elegís de ChatGPT y Claude, lo guarda cifrado en tu
    ```
 
 2. Abrí en tu navegador la dirección `http://127.0.0.1:…` que aparece en la terminal. El primer arranque prepara el entorno y el perfil. La instalación inicial de dependencias requiere acceso a PyPI. Los siguientes arranques reutilizan ese entorno.
-3. En **Entrada**, habilitá sólo las bandejas que quieras usar y copiá los exports a las carpetas indicadas. También podés importar un archivo con el selector. En **Reflexión**, elegí el intervalo y pulsá **Programar y hacer la primera pasada**. Dejá Mirror abierto para las siguientes.
+3. En **Pegar un fragmento**, pegá tus propias palabras, elegí el origen y, si la conocés, indicá la fecha original con zona horaria (por ejemplo, `2026-12-01T10:00:00-03:00`). Marcá la casilla y pulsá **Guardar sólo este fragmento**. Se abre el registro que acabás de guardar. Podés borrarlo allí. La autorización vale para ese envío.
+4. Volvé a **Reflexión** y pulsá **Programar y hacer la primera pasada**. Dejá Mirror abierto para las siguientes. Para probarlo con datos inventados, pegá “Mi meta es aprender grabado” con una fecha de hace cinco días y “Decidí practicar grabado el jueves” con una fecha de ayer. Abrí los dos enlaces bajo **Origen**. Una fecha desconocida se conserva como desconocida y ese fragmento queda fuera de las relaciones temporales.
 
 La pantalla y el worker se ejecutan en un único proceso. Ctrl+C los detiene. Al volver a abrir, la dirección de acceso cambia y la agenda conserva su próximo vencimiento. Después de una suspensión prolongada hace una sola pasada pendiente. Para abrir otro perfil usá `MIRROR_PROFILE=diario sh start-mirror.command`. Cada perfil tiene sus propios permisos, bandejas y clave. El sistema operativo y el usuario local son el límite de acceso entre personas.
 
@@ -26,7 +27,7 @@ La pantalla y el worker se ejecutan en un único proceso. Ctrl+C los detiene. Al
 
 - **Historial.** Solicitá el export oficial en cada cuenta. Colocá el ZIP o JSON en la bandeja del proveedor. Mirror revisa los archivos nuevos y modificados cada 15 segundos con la app abierta. Al habilitar una bandeja autorizás tanto los archivos compatibles presentes como los futuros. Para archivos grandes, completá primero la copia con una extensión temporal y renombrala al terminar. [Exportar ChatGPT](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data) · [Exportar Claude](https://support.claude.com/en/articles/9450526-export-your-claude-data)
 - **Memorias.** Usá las bandejas de memorias para texto revisado o JSON compatible. Mirror registra un resumen como tal y conserva su origen. [Memoria en ChatGPT](https://help.openai.com/en/articles/8590148-memory-in-chatgpt) · [Memoria en Claude](https://support.claude.com/en/articles/12123587-import-and-export-your-memory-from-claude)
-- **Un mensaje nuevo.** En **Entrada**, habilitá la captura del proveedor, abrí **Preparar fragmento**, pegá sólo tus palabras, indicá la conversación y agregá la fecha original si la conocés. Revisá y confirmá. Desde Chrome también podés usar la extensión de `extension/` para exportar una selección revisada. Si guardás su JSON en la bandeja de selecciones habilitada, el worker lo importa con el permiso del proveedor.
+- **Un mensaje nuevo.** Podés pegarlo en la primera pantalla. Para usar el flujo por conversación, en **Entrada**, habilitá la captura del proveedor, abrí **Preparar fragmento**, pegá sólo tus palabras, indicá la conversación y agregá la fecha original si la conocés. Revisá y confirmá. Desde Chrome también podés usar la extensión de `extension/` para exportar una selección revisada. Si guardás su JSON en la bandeja de selecciones habilitada, el worker lo importa con el permiso del proveedor.
 - **Revisar o revocar.** **Entrada** muestra permisos, ruta de cada bandeja y las últimas 12 operaciones con fecha, cantidades y errores sin texto ni nombres de archivo. Desactivar la bandeja detiene su lectura. Revocar la captura del proveedor bloquea nuevos fragmentos incluso si la bandeja de selecciones sigue activa. **Evidencia** permite borrar lo que ya guardaste.
 
 La adquisición automática comienza cuando un archivo llega a una bandeja autorizada. Obtener un export nuevo desde la cuenta o elegir otro fragmento sigue siendo una acción de la persona. Los servicios externos pueden cambiar sus formatos. [Capacidades y límites comprobados](docs/ADQUISICION.md)
@@ -53,4 +54,4 @@ En un equipo con Lynx instalado, el siguiente recorrido crea una instalación ai
 .venv/bin/python -m unittest -v test_mirror test_v04
 ```
 
-El navegador verificado para el recorrido completo fue Lynx. El informe distingue esa prueba de la extensión MV3, del cliente MCP y del contrato LLM. [Pruebas, resultados y límites](docs/VALIDACION.md)
+El navegador verificado para el recorrido completo fue Lynx. La prueba de v0.5 incluye el pegado puntual, la verificación de las dos citas y el reinicio. La extensión tiene un procedimiento separado para un runner Linux. [Resultados y límites de v0.5](docs/VALIDACION-v05.md) · [Pruebas de base v0.4](docs/VALIDACION.md)

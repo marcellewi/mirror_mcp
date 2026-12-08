@@ -1,0 +1,54 @@
+[
+  {
+    "uuid": "synthetic-workshop",
+    "name": "Ejemplo de taller",
+    "chat_messages": [
+      {
+        "uuid": "human-1",
+        "sender": "human",
+        "created_at": "2026-05-05T10:00:00Z",
+        "text": "Texto redundante de ejemplo.",
+        "content": [
+          {
+            "type": "text",
+            "text": "Decidí practicar grabado el jueves."
+          }
+        ],
+        "attachments": [
+          {
+            "file_name": "ejemplo.txt",
+            "extracted_content": "No importar este texto adjunto."
+          }
+        ],
+        "files": [
+          {
+            "file_name": "imagen-ficticia.png"
+          }
+        ]
+      },
+      {
+        "uuid": "human-tool",
+        "sender": "human",
+        "created_at": "2026-05-06T10:00:00Z",
+        "text": "Mi meta es un objetivo inventado por la herramienta.",
+        "content": [
+          {
+            "type": "tool_result",
+            "content": "Resultado sintético."
+          }
+        ],
+        "attachments": [],
+        "files": []
+      },
+      {
+        "uuid": "assistant-1",
+        "sender": "assistant",
+        "created_at": "2026-05-07T10:00:00Z",
+        "text": "Respuesta de la muestra sin bloques.",
+        "content": [],
+        "attachments": [],
+        "files": []
+      }
+    ]
+  }
+]

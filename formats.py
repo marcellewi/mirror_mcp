@@ -17,6 +17,22 @@ class MirrorError(ValueError):
     """User-facing message with no untrusted input interpolated."""
 
 
+class ImportProblem(MirrorError):
+    messages = {
+        "schema_unknown": "Formato de exportación desconocido. Revisá el origen elegido y la estructura JSON.",
+        "incomplete_file": "Archivo incompleto o JSON dañado. Terminá la copia y volvé a importar.",
+        "missing_parts": "Faltan partes numeradas o se mezclaron exportaciones. Reuní las partes del mismo export.",
+    }
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__(self.messages[code])
+
+
+def issue_code(exc):
+    return exc.code if isinstance(exc, ImportProblem) else "check_format_permission_or_incomplete_copy"
+
+
 def require(ok, message):
     if not ok:
         raise MirrorError(message)
@@ -49,19 +65,51 @@ def event(source, kind, thread, message, role, when, body):
 def member_names(archive):
     require(len(archive.infolist()) <= 20000, "Demasiadas entradas ZIP.")
     files = [i for i in archive.infolist() if re.fullmatch(r"(?:[^/]+/)*conversations(?:-\d+)?\.json", i.filename)]
-    require(files and sum(i.file_size for i in files) <= LIMIT, "ZIP sin conversaciones compatibles o demasiado grande.")
+    if not files:
+        raise ImportProblem("schema_unknown")
+    require(sum(i.file_size for i in files) <= LIMIT, "Contenido JSON del ZIP demasiado grande.")
     require(len({i.filename for i in files}) == len(files), "ZIP con nombres repetidos.")
+    indices = [re.search(r"conversations-(\d+)\.json$", i.filename) for i in files]
+    if len(files) > 1 and not any(indices):
+        raise ImportProblem("missing_parts")
+    if any(indices):
+        numbers = sorted(int(m[1]) for m in indices if m)
+        if (not all(indices) or numbers[0] not in (0,1) or
+                any(b != a+1 for a,b in zip(numbers,numbers[1:])) or
+                len({Path(i.filename).parent for i in files}) != 1):
+            raise ImportProblem("missing_parts")
     return sorted(files, key=lambda i: i.filename)
 
 
-def histories(path, provider, skipped, snapshots):
+def histories(path, provider, skipped, snapshots, observed, filename=None):
+    name = filename or (Path(path).name if not hasattr(path, "read") else "")
+    standalone = bool(re.fullmatch(r"conversations-\d+\.json", name))
+    if standalone:
+        skipped["standalone_part"] += 1
     def parse(data):
-        require(isinstance(data, list), "Se esperaba una lista de conversaciones JSON.")
+        if not isinstance(data,list):
+            raise ImportProblem("schema_unknown")
         for conv in data:
-            require(isinstance(conv, dict), "Conversación inválida.")
+            if not isinstance(conv, dict):
+                raise ImportProblem("schema_unknown")
             thread = (conv.get("conversation_id") or conv.get("id")) if provider == "chatgpt" else conv.get("uuid")
-            require(isinstance(thread, str) and thread.strip(), "Falta el ID de conversación.")
-            snapshots.add((provider, thread))
+            if not isinstance(thread,str) or not thread.strip():
+                raise ImportProblem("schema_unknown")
+            required_key = "mapping" if provider == "chatgpt" else "chat_messages"
+            if not isinstance(conv.get(required_key), dict if provider == "chatgpt" else list):
+                raise ImportProblem("schema_unknown")
+            if not standalone:
+                snapshots.add((provider, thread))
+            elif provider == "chatgpt":
+                # Reconcile explicitly supplied nodes, including a previous active branch.
+                for node_id, node in conv["mapping"].items():
+                    message = node.get("message")
+                    if message:
+                        observed.add(digest([provider, "history", thread, message.get("id") or node_id]))
+            else:
+                for message in conv["chat_messages"]:
+                    if message.get("uuid"):
+                        observed.add(digest([provider, "history", thread, message["uuid"]]))
             if provider == "chatgpt":
                 yield from chatgpt(conv, skipped)
             else:
@@ -69,7 +117,9 @@ def histories(path, provider, skipped, snapshots):
     require(file_size(path) <= 256 * 1024 * 1024, "Archivo superior a 256 MiB. Elegí los JSON por separado.")
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as z:
-            for info in member_names(z):
+            members = member_names(z)
+            skipped["archive_members_ignored"] += sum(not i.is_dir() for i in z.infolist()) - len(members)
+            for info in members:
                 yield from parse(json.loads(z.read(info)))
     else:
         yield from parse(json.loads(limited(path)))
@@ -116,11 +166,22 @@ def chatgpt(conv, skipped):
         if not msg:
             continue
         role = msg.get("author", {}).get("role")
+        metadata = msg.get("metadata") or {}
+        if metadata.get("is_visually_hidden_from_conversation") or msg.get("recipient") not in (None, "all"):
+            skipped["hidden_or_directed"] += 1
+            continue
         content = msg.get("content", {})
         if role not in ("user", "assistant") or content.get("content_type") not in ("text", "multimodal_text"):
             skipped["other_messages"] += 1
             continue
-        body = "\n".join(x for x in content.get("parts", []) if isinstance(x, str)).strip()
+        parts = content.get("parts", [])
+        if not isinstance(parts,list):
+            raise ImportProblem("schema_unknown")
+        skipped["nontext_blocks"] += sum(not isinstance(x,str) for x in parts)
+        attachments = metadata.get("attachments", [])
+        if isinstance(attachments,list):
+            skipped["attachment_entries"] += len(attachments)
+        body = "\n".join(x for x in parts if isinstance(x, str)).strip()
         if body:
             yield event("chatgpt", "history", thread, msg.get("id") or node_id, role, msg.get("create_time"), body)
         else:
@@ -133,8 +194,13 @@ def claude(conv, skipped):
     for msg in messages:
         role = {"human": "user", "assistant": "assistant"}.get(msg.get("sender"))
         blocks = msg.get("content") or []
+        if not isinstance(blocks,list):
+            raise ImportProblem("schema_unknown")
+        skipped["attachment_entries"] += sum(len(msg[k]) for k in ("attachments","files") if isinstance(msg.get(k),list))
+        skipped["nontext_blocks"] += sum(not isinstance(b,dict) or b.get("type") != "text" for b in blocks)
         body = "\n".join(b["text"] for b in blocks if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str))
-        body = body or msg.get("text")
+        if not blocks:
+            body = msg.get("text")
         if role and isinstance(body, str) and body.strip():
             yield event("claude", "history", conv.get("uuid"), msg.get("uuid"), role, msg.get("created_at"), body)
         else:

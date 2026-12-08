@@ -128,6 +128,33 @@ def main():
                 wait_for(done,bool)
 
         now=datetime.now(timezone.utc)
+        # First-run path. No export, folder or standing capture grant.
+        fast = {**env,"MIRROR_PROFILE":"paste-test"}
+        with running_desk(fast) as uri:
+            assert "Pegar un fragmento" in browse(uri+"home")
+            with interactive(uri+"home") as browser:
+                for _ in range(4): browser.send("\t")
+                browser.send(GOAL)
+                browser.send("\t")  # source defaults to personal
+                browser.send("\t")
+                browser.send((now-timedelta(days=4)).isoformat())
+                browser.send("\t")
+                browser.expect("Checkbox Field")
+                browser.send("\r")
+                browser.send("\t")
+                browser.send("\r")
+                wait_for(lambda:cli("status",profile="paste-test")["count"],lambda n:n==1)
+            fields={"source":"claude","text":selected,"at":(now-timedelta(days=1)).isoformat()}
+            assert "Operación rechazada" in post(uri,"home","paste",**fields)
+            post(uri,"home","paste",**fields,consent="yes")
+            post(uri,"home","paste",**fields,consent="yes")
+            meta=cli("status",profile="paste-test")
+            assert meta["count"]==2 and not meta["grants"] and not meta["inboxes"]
+            post(uri,"home","schedule",hours="24")
+            wait_for(lambda:browse(uri+"home"),lambda s:"Hipótesis" in s)
+            for f in cli("show",profile="paste-test")["insight"]["evidence"]:
+                assert f["kind"]=="paste" and f["excerpt"] in browse(uri+"event?id="+f["id"])
+            print("OK · desde la primera pantalla: dos textos confirmados, cero permisos permanentes, agenda y citas verificadas",flush=True)
         with running_desk(env) as uri:
             assert "Agenda pausada" in browse(uri+"home")
             assert cli("status")["inboxes"]==[]

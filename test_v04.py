@@ -18,7 +18,7 @@ import zipfile
 from formats import MirrorError
 from goals import save_goal
 from inbox import configure_inbox, scan
-from provider_contract import ENDPOINT, reflection_question
+from provider_contract import ENDPOINT, authorize, reflection_question
 from vault import Vault
 
 ROOT=Path(__file__).resolve().parent
@@ -69,7 +69,7 @@ class Workspace(unittest.TestCase):
             self.assertEqual(state["events"],{})
             self.assertNotIn("PRIVATE_CONTEXT",json.dumps(state))
             self.assertNotIn("private-title",json.dumps(state))
-            self.assertEqual(state["recent_imports"][-1]["status"],"check_format_permission_or_incomplete_copy")
+            self.assertIn(state["recent_imports"][-1]["status"],("schema_unknown","check_format_permission_or_incomplete_copy"))
         bad.write_bytes(original.read_bytes())
         self.assertEqual(scan(self.v),{"imported":1})
         with self.v.transaction() as state:
@@ -150,11 +150,28 @@ class Workspace(unittest.TestCase):
             self.assertNotIn("private",json.dumps(state["recent_imports"]))
 
     def test_provider_contract_over_test_http(self):
+        from datetime import datetime, timezone
+        from types import SimpleNamespace
+        from intake import ingest
+        from mirror import tick
+        for kind in ("chatgpt","claude"):
+            ingest(self.v,SimpleNamespace(cmd="import",kind=kind,file=FIX/(kind+".json")))
+        now=datetime(2026,5,8,tzinfo=timezone.utc)
+        with self.v.transaction(write=True) as state:
+            state["schedule"]={"hours":24,"next":now.isoformat()}
+        tick(self.v,now)
+        with self.v.transaction() as state:
+            facts=state["insight"]["evidence"]
+            ids=[f["id"] for f in facts]
         requests=[]
+        mutations=[]
         class Double(BaseHTTPRequestHandler):
             def do_POST(self):
                 requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-                reply={"choices":[{"message":{"content":json.dumps({"question":"¿Qué te gustaría comprobar?"})}}]}
+                citations=json.loads(requests[-1]["messages"][1]["content"])
+                item={"key":"connection","citations":citations}
+                if mutations: mutations.pop()(item)
+                reply={"choices":[{"finish_reason":"stop","message":{"content":json.dumps(item)}}]}
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(json.dumps(reply).encode())
@@ -169,20 +186,50 @@ class Workspace(unittest.TestCase):
                     conn.request("POST","/v1/chat/completions",json.dumps(body),{"Content-Type":"application/json"})
                     return json.loads(conn.getresponse().read())
                 finally: conn.close()
-            refs=[{"id":"private-id-a","excerpt":"Quiero probar dibujo.","thread":"private-thread"},
-                  {"id":"private-id-b","excerpt":"Decidí comprar papel."}]
-            ids=[f["id"] for f in refs]
-            def ask(consent,chosen,send=transport):
-                return reflection_question({"evidence":refs,"private":"more private data"},chosen,consent=consent,model="synthetic-model",transport=send)
+            def permit():
+                return authorize(self.v,ids,consent=True)
+            def ask(token,send=transport):
+                return reflection_question(self.v,token,model="synthetic-model",transport=send)
             try:
-                with self.assertRaises(MirrorError): ask(False,ids)
-                with self.assertRaises(MirrorError): ask(True,ids[::-1])
+                with self.assertRaises(MirrorError): authorize(self.v,ids,consent=False)
+                with self.assertRaises(MirrorError): authorize(self.v,ids[::-1],consent=True)
+                cancelled=permit()
+                cancelled.revoke()
+                with self.assertRaises(MirrorError): ask(cancelled)
                 self.assertEqual(requests,[])
-                self.assertEqual(ask(True,ids),"¿Qué te gustaría comprobar?")
+                active=permit()
+                self.assertEqual(ask(active)["evidence_ids"],ids)
+                with self.assertRaises(MirrorError): ask(active)
                 self.assertFalse(requests[0]["store"])
-                self.assertNotIn("private",json.dumps(requests))
-                self.assertEqual(json.loads(requests[0]["messages"][1]["content"]),{"excerpts":[f["excerpt"] for f in refs]})
-                self.assertIsNone(ask(True,ids,lambda *args,**kw:{}))
+                for f in facts:
+                    self.assertNotIn(f["id"],json.dumps(requests))
+                    self.assertNotIn(f["thread"],json.dumps(requests))
+                self.assertEqual(json.loads(requests[0]["messages"][1]["content"]),
+                                 [{"ref":"E"+str(i),"quote":f["excerpt"]} for i,f in enumerate(facts,1)])
+                for bad in (lambda r:r["citations"].pop(),lambda r:r["citations"].reverse(),
+                            lambda r:r["citations"][0].update(ref="E9"),
+                            lambda r:r["citations"][1].update(quote="Cita inventada"),
+                            lambda r:r.update(question="Hecho inventado")):
+                    mutations.append(bad)
+                    self.assertIsNone(ask(permit()))
+                for malformed in (None, {}, {"choices":[None]}, {"choices":[{"finish_reason":"stop","message":None}]},
+                                  {"choices":[{"finish_reason":"length","message":{"content":"{}"}}]}):
+                    self.assertIsNone(ask(permit(),lambda *a,**kw:malformed))
+                def offline(*a,**kw): raise TimeoutError()
+                self.assertIsNone(ask(permit(),offline))
+                pending=permit()
+                def revoke_in_flight(*a,**kw):
+                    pending.revoke()
+                    return transport(*a,**kw)
+                self.assertIsNone(ask(pending,revoke_in_flight))
+                pending=permit()
+                before=len(requests)
+                with self.v.transaction(write=True) as state:
+                    self.assertEqual(state["insight"]["evidence"],facts)
+                    self.assertNotIn("citations",json.dumps(state))
+                    state["events"][ids[0]]["text"]="Texto cambiado."
+                with self.assertRaises(MirrorError): ask(pending)
+                self.assertEqual(len(requests),before)
             finally: server.shutdown();t.join()
 
 if __name__=="__main__":
