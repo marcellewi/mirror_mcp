@@ -1,0 +1,27 @@
+[
+  {
+    "conversation_id": "synthetic-third",
+    "current_node": "m3",
+    "mapping": {
+      "m3": {
+        "id": "m3",
+        "parent": null,
+        "children": [],
+        "message": {
+          "id": "m3",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777640400,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "Anoté una pregunta sobre tinta."
+            ]
+          },
+          "recipient": "all"
+        }
+      }
+    }
+  }
+]

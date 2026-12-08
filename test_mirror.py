@@ -80,6 +80,68 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(self.cli("tick", "--at","2027-05-09T12:00:00Z")["status"], "abstained")
         self.assertIsNone(self.cli("show")["insight"])
 
+    def test_shards_branches_and_attachment_provenance(self):
+        samples = FIX / "v05"
+        archive = self.tmp / "synthetic.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            for part in sorted(samples.glob("conversations-*.json")):
+                z.write(part, "export/" + part.name)
+            z.writestr("export/files/synthetic.txt", "Contenido adjunto omitido.")
+        result = self.ingest("chatgpt", archive)
+        self.assertEqual(result["added"], 4)
+        for kind in ("attachment_entries", "nontext_blocks", "inactive_nodes",
+                     "hidden_or_directed", "archive_members_ignored"):
+            self.assertEqual(result["skipped"][kind], 1, kind)
+        self.assertEqual(self.ingest("chatgpt", archive)["unchanged"], 4)
+        result = self.ingest("claude", samples / "claude.json")
+        self.assertEqual(result["added"], 2)
+        self.assertEqual(result["skipped"]["attachment_entries"], 2)
+        self.assertEqual(result["skipped"]["nontext_blocks"], 1)
+        self.assertEqual(self.ingest("claude", samples / "claude.json")["unchanged"], 2)
+        rows = self.cli("list")
+        self.assertEqual({r["message"] for r in rows},
+                         {"start", "visible", "mixed", "m3", "human-1", "assistant-1"})
+        self.cli("schedule", "--hours", 24, "--start", START)
+        self.assertEqual(self.cli("tick", "--at", START)["status"], "generated")
+        facts = self.cli("show")["insight"]["evidence"]
+        self.assertEqual([(f["source"], f["message"]) for f in facts],
+                         [("chatgpt", "start"), ("claude", "human-1")])
+        for fact in facts:
+            source = next(row for row in rows if row["id"] == fact["id"])
+            self.assertEqual(fact["excerpt"] + ".", source["text"])
+
+    def test_partial_files_and_unknown_schema_are_atomic(self):
+        samples = FIX / "v05"
+        sample = samples / "conversations-000.json"
+        archive = self.tmp / "sintetico.zip"
+        for second, expected in (("conversations-002.json", "Faltan partes"),
+                                 ("conversations-001.json", "Archivo incompleto")):
+            with zipfile.ZipFile(archive, "w") as z:
+                z.write(sample, sample.name)
+                z.writestr(second, b'[{"test":')
+            self.assertIn(expected, self.ingest("chatgpt", archive, fails=True).stderr)
+            self.assertEqual(self.cli("list"), [])
+        missing = self.tmp / "formato.json"
+        missing.write_text('[{"uuid":"synthetic", "chat_messages":{}}]')
+        self.assertIn("desconocido", self.ingest("claude", missing, fails=True).stderr)
+        # Reconcile observed inactive nodes and preserve records absent from a loose part.
+        self.ingest("chatgpt", sample)
+        conv = json.loads(sample.read_text())[0]
+        conv["current_node"] = "alternate"
+        # Keep a new active leaf but omit another node entirely.
+        conv["mapping"].pop("visible")
+        one = self.tmp / sample.name
+        one.write_text(json.dumps([conv]))
+        delta = self.ingest("chatgpt", one)
+        self.assertEqual(delta["skipped"]["standalone_part"], 1)
+        self.assertEqual((delta["added"], delta["retired"]), (1, 0))
+        self.assertIn("visible", {r["message"] for r in self.cli("list")})
+        conv = json.loads(sample.read_text())[0]
+        conv["current_node"] = "alternate"
+        one.write_text(json.dumps([conv]))
+        self.assertEqual(self.ingest("chatgpt", one)["retired"], 1)
+        self.assertNotIn("visible", {r["message"] for r in self.cli("list")})
+
     def test_memory_formats_and_abstention(self):
         for p in ("chatgpt", "claude"):
             archive = self.tmp / (p + ".zip")

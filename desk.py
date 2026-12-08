@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
-from formats import MirrorError, PROVIDERS, require, selection
+from formats import ImportProblem, issue_code, MirrorError, PROVIDERS, digest, event, instant, require, selection
 from goals import save_goal
 from inbox import INPUT_ERRORS, KINDS, configure_inbox, folder, scan
 from intake import apply_import, merge_rows, record
@@ -22,7 +22,7 @@ nav{display:flex;gap:1.3rem;flex-wrap:wrap;border-bottom:1px solid #bbc9bd;paddi
 a{color:#145336}h1,h2{line-height:1.2}h2{margin-top:1.7rem}p,blockquote,code{overflow-wrap:anywhere}
 form{margin:.8rem 0}label{display:block;margin:.4rem 0}textarea,input,select,button{font:inherit;max-width:100%;box-sizing:border-box}
 textarea{width:100%}button{padding:.3rem .65rem;cursor:pointer}li{margin:.45rem 0}small{color:#44564a}blockquote{border-left:3px solid #839d87;padding-left:1rem;margin-left:0}"""
-LABELS = {"generated":"Reflexión generada", "abstained":"Sin evidencia suficiente", "unchanged":"Evidencia sin cambios",
+LABELS = {**ImportProblem.messages, "generated":"Reflexión generada", "abstained":"Sin evidencia suficiente", "unchanged":"Evidencia sin cambios",
           "imported":"Importado", "folder_unavailable":"Bandeja inaccesible",
           "check_format_permission_or_incomplete_copy":"Revisá formato, permisos o copia incompleta",
           "error":"Revisá el perfil y reintentá"}
@@ -61,6 +61,13 @@ class View:
                 '<a href="home">Reflexión</a><a href="intake">Entrada</a><a href="goals">Objetivos</a>'
                 '<a href="events">Evidencia</a></nav><h1>'+esc(title)+'</h1>'+body+'</main></html>')
 
+    def paste_form(self):
+        fields = ('<label>Mis palabras <textarea rows="1" name="text" maxlength="16000" required></textarea></label>'
+                  '<label>Origen declarado '+choose("source",("personal",*PROVIDERS))+'</label>'+
+                  field("Fecha original con zona (opcional)","at",64,required=False)+
+                  '<label><input type="checkbox" name="consent" value="yes" required> Son mis palabras y autorizo guardar sólo este fragmento.</label>')
+        return "<h2>Pegar un fragmento</h2>"+self.form("paste",fields,"Guardar sólo este fragmento")
+
     def home(self, state):
         out = ""
         result = state["insight"]
@@ -84,7 +91,7 @@ class View:
             out += "<p>Agenda pausada.</p>"
         out += self.form("schedule",'<label>Intervalo en horas <input type="number" min="1" max="8760" name="hours" value="168" required></label>',
                          "Programar y hacer la primera pasada")
-        return self.page("Mi reflexión",out)
+        return self.page("Mi reflexión", (out+self.paste_form()) if state["events"] else (self.paste_form()+out))
 
     def intake(self, state):
         active = state.get("inboxes", {})
@@ -111,6 +118,13 @@ class View:
             c = entry["counts"]
             body += (f'<li>{esc(entry["at"])} · {esc(entry["kind"])} · {esc(LABELS.get(entry["status"], entry["status"]))}'
                      + (f' · altas {c.get("added",0)}, cambios {c.get("updated",0)}, iguales {c.get("unchanged",0)}' if c else "")+"</li>")
+            details = c.get("skipped",{})
+            labels = {"hidden_or_directed":"mensajes ocultos o dirigidos a herramientas", "standalone_part":"partes sueltas (se conservaron los mensajes ausentes)", "attachment_entries":"referencias a adjuntos", "nontext_blocks":"bloques sin texto",
+                      "archive_members_ignored":"archivos fuera del historial", "inactive_nodes":"nodos de otras ramas",
+                      "other_messages":"otros mensajes", "previously_deleted":"registros ya borrados"}
+            summary = [f"{labels[k]}: {details[k]}" for k in labels if details.get(k)]
+            if summary:
+                body += "<li>Detalle de importación · "+esc(", ".join(summary))+"</li>"
         return self.page("Entrada de contexto",body+"</ul>")
 
     def capture(self, state, source):
@@ -184,6 +198,16 @@ def apply(v, data, uploaded):
                 grants = set(state["grants"])
                 (grants.add if action=="grant" else grants.discard)(source)
                 state["grants"] = sorted(grants)
+            elif action == "paste":
+                text = data.get("text","").strip()
+                source = data.get("source")
+                require(data.get("consent")=="yes" and source in ("personal",*PROVIDERS) and 0 < len(text) <= 16000,
+                        "Revisá el texto, el origen y la autorización.")
+                at = instant(data.get("at") or None)
+                row = event(source,"paste","manual",digest([text,at]),"user",at,text)
+                counts = merge_rows(state,[row],collections.Counter(),set())
+                record(state,"paste","imported",counts)
+                return "event?id="+row["id"] if row["id"] in state["events"] else "events"
             elif action == "capture":
                 row = selection({"schema":"mirror.selection.v1","source":data["source"],"thread":data["thread"],
                                  "at":data.get("at") or None,"text":data["text"],"own_words":data.get("consent")=="yes"})
@@ -279,11 +303,11 @@ def serve(vault, interval):
                 data,upload=parse_form(self.rfile.read(size),self.headers.get("Content-Type",""))
                 if not hmac.compare_digest(csrf,data.get("csrf","")): return self.respond(403)
                 self.respond(303,location=prefix+apply(vault,data,upload))
-            except INPUT_ERRORS:
+            except INPUT_ERRORS as exc:
                 if 'data' in locals() and data.get("action") in ("upload","capture") and data.get("csrf")==csrf:
                     with vault.transaction(write=True) as state:
-                        record(state,"manual","check_format_permission_or_incomplete_copy")
-                self.respond(400,view.page("Operación rechazada","<p>Revisá los permisos, la fecha, el archivo y la revisión vigente.</p>"))
+                        record(state,"manual",issue_code(exc))
+                self.respond(400,view.page("Operación rechazada","<p>"+esc(LABELS.get(issue_code(exc),"Revisá los permisos y la revisión vigente."))+"</p>"))
 
     with ThreadingHTTPServer(("127.0.0.1",0),Handler) as server:
         address=f"127.0.0.1:{server.server_port}"

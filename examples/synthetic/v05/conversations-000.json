@@ -1,0 +1,128 @@
+[
+  {
+    "conversation_id": "synthetic-branch",
+    "current_node": "visible",
+    "mapping": {
+      "start": {
+        "id": "start",
+        "parent": null,
+        "children": [
+          "alternate",
+          "hidden"
+        ],
+        "message": {
+          "id": "start",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777640400,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "Mi meta es practicar grabado."
+            ]
+          },
+          "recipient": "all"
+        }
+      },
+      "alternate": {
+        "id": "alternate",
+        "parent": "start",
+        "children": [],
+        "message": {
+          "id": "alternate",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777640400,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "Rama descartada de la muestra."
+            ]
+          },
+          "recipient": "all"
+        }
+      },
+      "hidden": {
+        "id": "hidden",
+        "parent": "start",
+        "children": [
+          "visible"
+        ],
+        "message": {
+          "id": "hidden",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777640400,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "Mensaje interno de ejemplo."
+            ]
+          },
+          "recipient": "all",
+          "metadata": {
+            "is_visually_hidden_from_conversation": true
+          }
+        }
+      },
+      "visible": {
+        "id": "visible",
+        "parent": "hidden",
+        "children": [],
+        "message": {
+          "id": "visible",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1777640400,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "Ejemplo de respuesta."
+            ]
+          },
+          "recipient": "all"
+        }
+      }
+    }
+  },
+  {
+    "conversation_id": "synthetic-mixed",
+    "current_node": "mixed",
+    "mapping": {
+      "mixed": {
+        "id": "mixed",
+        "parent": null,
+        "children": [],
+        "message": {
+          "id": "mixed",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777640400,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "image_asset_pointer",
+                "asset_pointer": "synthetic-image"
+              },
+              "Mi cuaderno de ejemplo."
+            ]
+          },
+          "recipient": "all",
+          "metadata": {
+            "attachments": [
+              {
+                "id": "synthetic-file"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+]
