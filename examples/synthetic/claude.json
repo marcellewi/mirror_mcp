@@ -1,0 +1,28 @@
+[
+  {
+    "uuid": "demo-ocre",
+    "chat_messages": [
+      {
+        "uuid": "a1",
+        "sender": "assistant",
+        "created_at": "2026-05-03T12:00:00Z",
+        "text": "Decidí comprar un horno de cerámica."
+      },
+      {
+        "uuid": "d1",
+        "sender": "human",
+        "created_at": "2026-05-04T12:00:00Z",
+        "content": [
+          {
+            "type": "text",
+            "text": "Decidí probar cerámica el jueves en el taller."
+          },
+          {
+            "type": "thinking",
+            "thinking": "Dato sintético excluido."
+          }
+        ]
+      }
+    ]
+  }
+]

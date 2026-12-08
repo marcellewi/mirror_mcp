@@ -1,0 +1,44 @@
+[
+  {
+    "id": "demo-azul",
+    "current_node": "goal",
+    "mapping": {
+      "root": {
+        "parent": null,
+        "message": null
+      },
+      "goal": {
+        "parent": "root",
+        "message": {
+          "id": "g1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777636800,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Mi objetivo es reservar tiempo para la cerámica."
+            ]
+          }
+        }
+      },
+      "discard": {
+        "parent": "root",
+        "message": {
+          "id": "unused",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1777636800,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Quiero correr una maratón."
+            ]
+          }
+        }
+      }
+    }
+  }
+]

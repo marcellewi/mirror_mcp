@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Mirror
+__pycache__/
+*.pyc
+*.db
+*.db-*
+.env
+.venv/
+.DS_Store
+*.key
+*.vault
+*.lock
+*.bundle
+*.zip
+exports/
+mirror-selection*.json
+!examples/synthetic/selection.json

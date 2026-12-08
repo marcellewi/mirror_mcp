@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Selección de Mirror</title>
+<link rel="stylesheet" href="review.css">
+<main><h1>Revisar fragmento</h1><form>
+<label>Origen<select id="source"><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option></select></label>
+<label>Identificador de la conversación<input id="thread" maxlength="512" required></label>
+<label>Texto elegido<textarea id="body" required maxlength="16000" rows="5"></textarea></label>
+<label>Fecha del mensaje (opcional, con zona horaria)<input id="when" placeholder="2026-05-04T14:00:00Z"></label>
+<label><input id="mine" type="checkbox" required> Confirmo que son mis palabras y que quiero guardar este fragmento.</label>
+<p>Se descargará un JSON sin cifrar. Importalo en tu bóveda y eliminá la copia de Descargas cuando termines.</p>
+<button>Guardar archivo local</button> <button type="button" id="clear">Descartar</button><p role="status" id="status"></p>
+</form></main><script src="review.js"></script></html>

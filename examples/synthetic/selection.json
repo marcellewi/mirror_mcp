@@ -1,0 +1,8 @@
+{
+  "schema": "mirror.selection.v1",
+  "source": "claude",
+  "thread": "demo-ocre",
+  "text": "El jueves visité el taller de cerámica.",
+  "own_words": true,
+  "at": "2026-05-07T14:00:00Z"
+}

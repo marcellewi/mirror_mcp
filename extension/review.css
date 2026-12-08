@@ -1,0 +1,4 @@
+body {font: 16px/1.45 system-ui; min-width: 315px; max-width: 44rem; margin: 1rem auto; padding: 0 1rem; color: #182b25; background: #f7faf7}
+h1 {font-size: 1.4rem} label {display: block; margin: .85rem 0}
+input:not([type=checkbox]), textarea, select {box-sizing: border-box; width: 100%; padding: .4rem; font: inherit}
+button {padding: .5rem; font: inherit}

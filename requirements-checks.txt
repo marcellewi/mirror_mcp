@@ -1,0 +1,4 @@
+-r requirements.txt
+mcp==1.29.0
+playwright==1.62.0
+pexpect==4.9.0

@@ -1,0 +1,130 @@
+[
+  {
+    "id": "koe",
+    "title": "How to fix your entire life in 1 day",
+    "author": "Dan Koe",
+    "url": "https://letters.thedankoe.com/p/how-to-fix-your-entire-life-in-1",
+    "type": "essay",
+    "lens": "Identity, anti-vision, feedback loops; test whether stated aims match behavior."
+  },
+  {
+    "id": "graham",
+    "title": "How to Do Great Work",
+    "author": "Paul Graham",
+    "url": "https://paulgraham.com/greatwork.html",
+    "type": "essay",
+    "lens": "Curiosity, independent judgment, focus and choosing meaningful work."
+  },
+  {
+    "id": "clear",
+    "title": "Identity-Based Habits",
+    "author": "James Clear",
+    "url": "https://jamesclear.com/identity-based-habits",
+    "type": "essay",
+    "lens": "Translate desired identity into small repeated actions."
+  },
+  {
+    "id": "burkeman",
+    "title": "The Imperfectionist",
+    "author": "Oliver Burkeman",
+    "url": "https://www.oliverburkeman.com/the-imperfectionist",
+    "type": "newsletter",
+    "lens": "Finite time, opportunity costs, accepting limitations."
+  },
+  {
+    "id": "sdt",
+    "title": "Self-Determination Theory",
+    "author": "Edward Deci and Richard Ryan",
+    "url": "https://www.selfdeterminationtheory.org/theory/",
+    "type": "research framework",
+    "lens": "Explore autonomy, competence and relatedness without assuming which matters most."
+  },
+  {
+    "id": "woop",
+    "title": "WOOP",
+    "author": "Gabriele Oettingen and colleagues",
+    "url": "https://woopmylife.org/es/home",
+    "type": "research-informed method",
+    "lens": "Wish, outcome, obstacle, plan; turn a chosen goal into a feasible if-then action."
+  },
+  {
+    "id": "inversion",
+    "title": "Inversion: The Power of Avoiding Stupidity",
+    "author": "Farnam Street",
+    "url": "https://fs.blog/inversion/",
+    "type": "essay",
+    "lens": "Invert goals to identify preventable failure modes and useful constraints."
+  },
+  {
+    "id": "time",
+    "title": "Life is Short",
+    "author": "Paul Graham",
+    "url": "https://paulgraham.com/vb.html",
+    "type": "essay",
+    "lens": "Examine what deserves attention when time is finite; distinguish obligations from genuine priorities."
+  },
+  {
+    "id": "identityvotes",
+    "title": "How to Change Your Beliefs and Stick to Your Goals for Good",
+    "author": "James Clear",
+    "url": "https://jamesclear.com/identity-votes",
+    "type": "essay",
+    "lens": "Look for recurring actions that reinforce or challenge a chosen identity."
+  },
+  {
+    "id": "woopresearch",
+    "title": "WOOP research publications",
+    "author": "WOOP my life",
+    "url": "https://woopmylife.org/en/publications",
+    "type": "research bibliography",
+    "lens": "Use mental contrasting and implementation intentions as a research-informed planning technique; no guarantee of outcomes."
+  },
+  {
+    "id": "relationships",
+    "title": "Relationships and Self-Determination Theory",
+    "author": "Center for Self-Determination Theory",
+    "url": "https://selfdeterminationtheory.org/topics/application-relationships/",
+    "type": "research framework",
+    "lens": "Consider mutual autonomy, relatedness and competence in interpersonal choices without judging or diagnosing others."
+  },
+  {
+    "id": "compassion",
+    "title": "Kristin Neff: self-compassion resources",
+    "author": "Greater Good Science Center",
+    "url": "https://greatergood.berkeley.edu/profile/kristin_neff",
+    "type": "researcher resources",
+    "lens": "Explore whether critical self-talk is helpful or whether a more compassionate response supports the user’s values."
+  },
+  {
+    "id": "implementation1997",
+    "title": "Implementation intentions and effective goal pursuit",
+    "author": "Peter Gollwitzer y Veronika Brandstätter (1997)",
+    "url": "https://doi.org/10.1037/0022-3514.73.1.186",
+    "type": "investigación empírica primaria",
+    "lens": "Vincular una situación reconocible con una acción elegida. El efecto de un estudio grupal no predice la respuesta individual."
+  },
+  {
+    "id": "internalization1994",
+    "title": "Facilitating internalization: The self-determination theory perspective",
+    "author": "Edward Deci, Haleh Eghrari, Brian Patrick y Dennis Leone (1994)",
+    "url": "https://selfdeterminationtheory.org/SDT/documents/1994_DeciEghrariPatLeone.pdf",
+    "type": "investigación empírica primaria",
+    "lens": "Preguntar qué razones siente propias la persona antes de convertir una expectativa externa en un objetivo."
+  },
+  {
+    "id": "physicalaction",
+    "title": "What’s the next physical action?",
+    "author": "Oliver Burkeman",
+    "url": "https://www.oliverburkeman.com/physical",
+    "type": "ensayo de autor",
+    "lens": "Probar una acción observable que se pueda terminar en una sesión."
+  },
+  {
+    "id": "omissions",
+    "title": "The Top of My Todo List",
+    "author": "Paul Graham",
+    "url": "https://paulgraham.com/todo.html",
+    "type": "ensayo de autor",
+    "lens": "Revisar si una prioridad elegida quedó fuera de las decisiones de la semana."
+  }
+]
